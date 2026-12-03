@@ -1,4 +1,6 @@
 <?php
+require_once 'model.php';
+require_once 'Database.php';
 /**
  * File: Service.php
  * Project: Sistem Kasir Kedai Kopi Zipo
@@ -16,10 +18,10 @@
 // Kontrak khusus penyimpanan data agar class Kasir tidak bergantung langsung
 // pada detail teknis Firebase (cURL / REST API).
 // ============================================================================
-interface PenyimpananTransaksi
-{
-    public function simpan(array $dataTransaksi): bool;
-}
+// interface PenyimpananTransaksi
+// {
+//     public function simpan(array $dataTransaksi): bool;
+// }
 
 // ============================================================================
 // 2. INTERFACE METODE PEMBAYARAN (OCP, ISP, DIP)
@@ -180,15 +182,27 @@ class Kasir
             throw new Exception('Jumlah pesanan minimal 1 item.');
         }
 
-        $hargaSatuan = $item->getHarga();
+        public function tambahPesanan(Menu $item, int $jumlah = 1): void
+{
+    if ($jumlah <= 0) {
+        throw new Exception('Jumlah pesanan minimal 1 item.');
+    }
 
-        $this->keranjang[] = [
-            'nama_menu'    => $item->getNama(),
-            'kategori'     => get_class($item),
-            'harga_satuan' => $hargaSatuan,
-            'jumlah'       => $jumlah,
-            'subtotal'     => $hargaSatuan * $jumlah
-        ];
+    // Menghitung subtotal sesuai varian menu
+    $subtotal = $item->hitungSubtotal($jumlah);
+
+    // Menghitung harga satuan setelah tambahan varian
+    $hargaSatuan = intdiv($subtotal, $jumlah);
+
+    $this->keranjang[] = [
+        'nama_menu'    => $item->getNama(),
+        'kategori'     => get_class($item),
+        'varian'       => $item->getInfoVarian(),
+        'harga_satuan' => $hargaSatuan,
+        'jumlah'       => $jumlah,
+        'subtotal'     => $subtotal
+    ];
+}
     }
 
     /**
